@@ -3,11 +3,18 @@ let cronometros = [];
 
 
 function crearCronometro() {
-    if (cronometros.length >= maxCronos) return;
+    if (cronometros.length >= maxCronos) {
+        console.warn(`Se alcanzó el límite de ${maxCronos} cronómetros.`);
+        return;
+    }
 
-    let tiempo = 0;
-    let interval = null;
+    
+    let tiempoTranscurrido = 0;
+    let horaInicio = 0;         
+    let interval = null;        
+    // ----------------------------------------------------
 
+    
     let div = document.createElement("div");
     div.classList.add("cronometro");
 
@@ -15,7 +22,7 @@ function crearCronometro() {
     label.placeholder = "Nombre...";
 
     let display = document.createElement("h2");
-    display.textContent = "00:00:00";
+    display.textContent = "00:00:00"; // Inicial
 
     let btnStart = document.createElement("button");
     btnStart.textContent = "▶"; // Iniciar
@@ -27,18 +34,20 @@ function crearCronometro() {
     btnDelete.textContent = "🗑️"; // Eliminar
     btnDelete.classList.add("danger");
 
-
     let btnsContainer = document.createElement("div");
     btnsContainer.classList.add("btns");
 
-
     btnsContainer.append(btnStart, btnReset, btnDelete);
+    // ------------------------------------
 
-
+    
     function actualizar() {
-        let h = String(Math.floor(tiempo / 3600)).padStart(2, '0');
-        let m = String(Math.floor((tiempo % 3600) / 60)).padStart(2, '0');
-        let s = String(tiempo % 60).padStart(2, '0');
+        let totalSegundos = Math.floor(tiempoTranscurrido / 1000);
+
+        let h = String(Math.floor(totalSegundos / 3600)).padStart(2, '0');
+        let m = String(Math.floor((totalSegundos % 3600) / 60)).padStart(2, '0');
+        let s = String(totalSegundos % 60).padStart(2, '0');
+
         display.textContent = `${h}:${m}:${s}`;
     }
 
@@ -48,52 +57,66 @@ function crearCronometro() {
             // PAUSAR
             clearInterval(interval);
             interval = null;
-            btnStart.textContent = "▶"; // Mostrar Play
+            btnStart.textContent = "▶";
 
-            // Acción CSS: Cambiar a estado pausado (amarillo)
+            
+            tiempoTranscurrido += Date.now() - horaInicio;
+
             div.classList.remove("activo");
             div.classList.add("pausado");
 
         } else {
             // INICIAR/REANUDAR
+            
+            horaInicio = Date.now();
+
+            
             interval = setInterval(() => {
-                tiempo++;
+                
+                let tiempoPasado = Date.now() - horaInicio;
+
+                
+                tiempoTranscurrido = tiempoTranscurrido + tiempoPasado;
+
                 actualizar();
-            }, 1000);
+
+                
+                horaInicio = Date.now();
+            }, 100);
+
             btnStart.textContent = "⏸";
 
-            // 💡 
             div.classList.remove("pausado");
             div.classList.add("activo");
         }
     };
 
-
     btnReset.onclick = () => {
-        tiempo = 0;
-        actualizar();
+        
+        tiempoTranscurrido = 0;
+        horaInicio = 0; 
         clearInterval(interval);
         interval = null;
         btnStart.textContent = "▶";
-
+        actualizar(); 
 
         div.classList.remove("activo", "pausado");
     };
-
 
     btnDelete.onclick = () => {
         clearInterval(interval);
         div.remove();
 
+        
         cronometros = cronometros.filter(c => c !== div);
 
-        crearCronometro();
+        
     };
 
-
+    
     div.append(label, display, btnsContainer);
 
-
+    // Asegúrate de que existe un elemento con id="contenedor" en tu HTML
     document.getElementById("contenedor").appendChild(div);
     cronometros.push(div);
 }
